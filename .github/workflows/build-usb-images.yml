@@ -1,0 +1,37 @@
+name: Build macOS USB images (push trigger)
+on:
+  push:
+    branches: [macos-usb-build]
+    paths:
+      - '.github/workflows/build-usb-images.yml'
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - version: 'Sonoma'
+            slug: 'sonoma-2018-air'
+          - version: 'Monterey'
+            slug: 'monterey-2015-air'
+          - version: 'High Sierra'
+            slug: 'highsierra-2010-pro'
+    runs-on: macos-15-intel
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+      - name: Disk and OS info
+        run: df -h / /Users/runner 2>/dev/null; sw_vers
+      - name: Build full installer DMG image
+        run: |
+          set -e
+          chmod +x ./mkmaciso
+          ./mkmaciso "${{ matrix.version }}" "dmg"
+          ls -la *.dmg.img
+      - uses: actions/upload-artifact@v7
+        with:
+          name: macOS-${{ matrix.slug }}-dmg
+          path: '*.dmg.img'
+          compression-level: 0
+          retention-days: 15
+          archive: false
